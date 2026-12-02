@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2F5D50">
+    <meta name="description" content="Catalogo prodotti e prezzi">
+    <title>Dolcevolta · Catalogo prodotti</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main id="auth-loading-view" class="login-view" role="status" aria-live="polite">
+      <section class="login-card">
+        <p class="eyebrow">GESTIONE CATALOGO</p>
+        <h1>Dolcevolta</h1>
+        <p class="muted">Verifica della sessione in corso...</p>
+      </section>
+    </main>
+
+    <main id="login-view" class="login-view" hidden>
+      <section class="login-card" aria-labelledby="login-title">
+        <p class="eyebrow">GESTIONE CATALOGO</p>
+        <h1 id="login-title">Dolcevolta</h1>
+        <p class="muted">Accedi per consultare e aggiornare i prodotti.</p>
+        <form id="login-form">
+          <label for="login-email">Email</label>
+          <input id="login-email" name="email" type="email" autocomplete="username" required>
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+          <button class="button button-primary button-wide" type="submit">Accedi</button>
+        </form>
+        <p id="login-message" class="message" role="alert" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <div id="app-view" hidden>
+      <header class="topbar">
+        <div class="topbar-inner">
+          <a id="brand-home" class="brand" href="#" aria-label="Torna al catalogo Dolcevolta">Dolcevolta</a>
+          <div class="search-area" id="search-area">
+            <label class="visually-hidden" for="search-input">Cerca per nome o codice</label>
+            <input id="search-input" type="search" placeholder="Cerca nome o codice..." autocomplete="off" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false">
+            <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+          </div>
+          <nav class="header-actions" aria-label="Azioni account">
+            <button id="order-dashboard-button" class="button button-quiet desktop-action" type="button" hidden>Ordini</button>
+            <button id="cart-button" class="button button-quiet cart-button desktop-action" type="button" aria-label="Apri carrello" hidden>
+              <span aria-hidden="true">🛒</span>
+              <span id="cart-count" class="cart-count">0</span>
+            </button>
+            <button id="logout-button" class="button button-quiet desktop-action" type="button">Esci</button>
+            <details id="mobile-menu" class="mobile-menu">
+              <summary class="button button-secondary" aria-label="Apri menu account">
+                <span aria-hidden="true">☰</span>
+                <span>Menu</span>
+              </summary>
+              <div class="mobile-menu-panel">
+                <button id="mobile-order-dashboard-button" class="button button-quiet" type="button" hidden>Ordini</button>
+                <button id="mobile-cart-button" class="button button-quiet" type="button" hidden>🛒 Carrello</button>
+                <button id="mobile-logout-button" class="button button-quiet" type="button">Esci</button>
+              </div>
+            </details>
+          </nav>
+        </div>
+      </header>
+
+      <main id="catalog-page" class="page-content">
+        <div id="connection-message" class="connection-message" role="status" aria-live="polite"></div>
+        <h1 class="catalog-title">Catalogo prodotti</h1>
+        <section class="toolbar" aria-label="Strumenti catalogo">
+          <div class="toolbar-category">
+            <label class="visually-hidden" for="category-filter">Filtra per categoria</label>
+            <select id="category-filter">
+              <option value="">Tutte le categorie</option>
+            </select>
+            <span id="product-count" class="muted" role="status" aria-live="polite">Caricamento prodotti...</span>
+          </div>
+          <button id="add-product-button" class="button button-primary" type="button">+ Nuovo prodotto</button>
+          <button id="delete-all-button" class="button button-danger button-delete-all" type="button">Elimina tutti i prodotti</button>
+          <div class="toolbar-import">
+            <input id="json-file" type="file" accept=".json" hidden>
+            <button id="import-button" class="button button-secondary" type="button">Importa JSON</button>
+            <input id="photo-batch-files" type="file" accept="image/png,.png" multiple hidden>
+            <button id="photo-batch-button" class="button button-secondary" type="button">Importa foto per codice</button>
+            <span id="import-progress" class="muted" role="status" aria-live="polite"></span>
+            <span id="photo-batch-progress" class="muted" role="status" aria-live="polite"></span>
+          </div>
+        </section>
+
+        <p id="app-message" class="message" role="status" aria-live="polite"></p>
+        <section id="product-list" class="product-grid" aria-label="Elenco prodotti"></section>
+      </main>
+
+      <main id="cart-page" class="page-content cart-page" hidden>
+        <div class="cart-page-heading">
+          <div>
+            <p class="eyebrow">RIEPILOGO ACQUISTO</p>
+            <h1>Il tuo carrello</h1>
+          </div>
+          <button id="back-to-catalog" class="button button-secondary" type="button">Torna ai prodotti</button>
+        </div>
+        <p class="muted cart-note">Il carrello si salva automaticamente per il tuo account. Il totale usa il prezzo standard (IVA inclusa), non il prezzo alternativo.</p>
+        <p id="cart-message" class="message" role="status" aria-live="polite"></p>
+        <p id="cart-empty" class="empty-state">Il carrello è vuoto. Aggiungi prodotti dal catalogo.</p>
+        <section id="cart-items" class="cart-items" aria-label="Prodotti nel carrello"></section>
+        <section id="cart-summary" class="cart-summary" aria-label="Riepilogo prezzi" hidden>
+          <div><span>Articoli</span><strong id="cart-total-items">0</strong></div>
+          <div><span id="cart-total-label">Totale</span><strong id="cart-total-price">0,00 €</strong></div>
+          <p id="cart-unknown-prices" class="muted" hidden></p>
+          <button id="clear-cart-button" class="button button-danger" type="button">Svuota carrello</button>
+          <button id="place-order-button" class="button button-primary" type="button">Invia ordine</button>
+        </section>
+      </main>
+
+      <main id="order-summary-page" class="page-content order-summary-page" hidden>
+        <div class="cart-page-heading">
+          <div>
+            <p class="eyebrow">ORDINE INVIATO</p>
+            <h1>Riepilogo ordine</h1>
+          </div>
+          <button id="order-back-to-catalog" class="button button-secondary" type="button">Torna al catalogo</button>
+        </div>
+        <p id="order-summary-message" class="message message-success" role="status" aria-live="polite">Ordine registrato correttamente.</p>
+        <section class="order-summary-card" aria-label="Dettagli ordine">
+          <p>Numero ordine: <strong id="order-number"></strong></p>
+          <p>Data: <strong id="order-date"></strong></p>
+          <p>Numero DDT: <strong id="order-ddt-number"></strong></p>
+          <h2>Destinatario</h2>
+          <dl id="order-customer" class="detail-facts"></dl>
+          <h2>Prodotti ordinati</h2>
+          <div id="order-items" class="order-items"></div>
+          <div class="order-total-row"><span>Totale</span><strong id="order-total"></strong></div>
+          <p class="muted">L'ordine è stato salvato nel tuo account. Il pagamento e la spedizione non vengono gestiti automaticamente.</p>
+          <button id="print-shipping-note" class="button button-primary" type="button">Stampa / salva PDF</button>
+        </section>
+      </main>
+
+      <main id="orders-page" class="page-content orders-page" hidden>
+        <div class="cart-page-heading">
+          <div>
+            <p class="eyebrow">GESTIONE AMMINISTRATIVA</p>
+            <h1>Storico ordini</h1>
+          </div>
+          <button id="orders-back-to-catalog" class="button button-secondary" type="button">Torna al catalogo</button>
+        </div>
+        <div class="orders-toolbar">
+          <label for="order-status-filter">Mostra</label>
+          <select id="order-status-filter">
+            <option value="">Tutti gli ordini</option>
+            <option value="ricevuto">Ricevuti</option>
+            <option value="annullato">Annullati</option>
+          </select>
+          <span id="orders-count" class="muted" role="status" aria-live="polite">Caricamento ordini...</span>
+        </div>
+        <p id="orders-message" class="message" role="status" aria-live="polite"></p>
+        <section id="orders-list" class="orders-list" aria-label="Storico ordini"></section>
+      </main>
+    </div>
+
+    <dialog id="product-dialog" class="dialog">
+      <form id="product-form" class="dialog-card">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">SCHEDA PRODOTTO</p>
+            <h2 id="product-form-title">Nuovo prodotto</h2>
+          </div>
+          <button class="icon-button" type="button" data-close-product aria-label="Chiudi">×</button>
+        </div>
+        <p id="product-form-message" class="message" role="alert" aria-live="assertive"></p>
+        <input id="product-id" name="id" type="hidden">
+        <label for="product-name">Nome <span class="required">*</span></label>
+        <input id="product-name" name="nome" type="text" maxlength="180" required>
+        <label for="product-code">Codice <span class="required">*</span></label>
+        <input id="product-code" name="codice" type="text" maxlength="80" required>
+        <div class="form-row">
+          <div>
+            <label for="product-price">Prezzo €</label>
+            <input id="product-price" name="prezzo" type="number" min="0" step="0.01" inputmode="decimal">
+          </div>
+          <div>
+            <label for="product-alt-price">Prezzo alt. €</label>
+            <input id="product-alt-price" name="prezzoAlt" type="number" min="0" step="0.01" inputmode="decimal">
+          </div>
+        </div>
+        <label for="product-package">Confezione</label>
+        <input id="product-package" name="confezione" type="text" maxlength="180">
+        <label for="product-category">Categoria</label>
+        <input id="product-category" name="categoria" type="text" maxlength="100" list="category-options">
+        <datalist id="category-options"></datalist>
+        <label for="product-features">Caratteristiche</label>
+        <textarea id="product-features" name="caratteristiche" rows="3" maxlength="2000"></textarea>
+        <label for="product-photo">Foto</label>
+        <input id="product-photo" name="foto" type="file" accept="image/*" capture="environment">
+        <p class="muted photo-help">La foto viene ridimensionata prima del caricamento.</p>
+        <div class="photo-preview-wrap">
+          <img id="photo-preview" class="photo-preview" alt="Anteprima foto prodotto" hidden>
+          <span id="photo-placeholder" class="photo-placeholder">Nessuna foto selezionata</span>
+        </div>
+        <p id="photo-status" class="muted" role="status" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button class="button button-secondary" type="button" data-close-product>Annulla</button>
+          <button id="save-product-button" class="button button-primary" type="submit">Salva prodotto</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="detail-dialog" class="dialog">
+      <section class="dialog-card detail-card" aria-labelledby="detail-title">
+        <div class="dialog-heading">
+          <p class="eyebrow">DETTAGLIO PRODOTTO</p>
+          <button class="icon-button" type="button" data-close-detail aria-label="Chiudi">×</button>
+        </div>
+        <div id="detail-content"></div>
+      </section>
+    </dialog>
+
+    <dialog id="checkout-dialog" class="dialog checkout-dialog">
+      <form id="checkout-form" class="dialog-card" novalidate>
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">DATI ORDINE E DOCUMENTO</p>
+            <h2>Completa l'ordine e il DDT</h2>
+          </div>
+          <button class="icon-button" type="button" data-close-checkout aria-label="Chiudi">×</button>
+        </div>
+        <p id="checkout-message" class="message" role="alert" aria-live="assertive"></p>
+        <div id="checkout-scroll-content" class="checkout-scroll-content">
+          <details class="checkout-accordion" open>
+            <summary>Testata DDT <span class="checkout-section-status" data-required-status></span></summary>
+            <fieldset class="form-section">
+              <legend class="visually-hidden">Testata DDT</legend>
+          <div class="form-row form-row-stack-mobile">
+            <div>
+              <label for="ddt-date">Data documento <span class="required">*</span></label>
+              <input id="ddt-date" name="ddt-data" type="date" autocomplete="off" enterkeyhint="next" required>
+            </div>
+            <div>
+              <label for="ddt-reason">Causale trasporto <span class="required">*</span></label>
+              <select id="ddt-reason" name="ddt-causale" required>
+                <option value="Vendita">Vendita</option>
+                <option value="Conto Visione">Conto visione</option>
+                <option value="Conto Lavorazione">Conto lavorazione</option>
+                <option value="Reso">Reso</option>
+                <option value="Riparazione">Riparazione</option>
+                <option value="Omaggio">Omaggio</option>
+              </select>
+            </div>
+          </div>
+          <p class="muted">Il numero DDT viene assegnato in modo progressivo al momento della conferma.</p>
+            </fieldset>
+          </details>
+
+          <details class="checkout-accordion">
+            <summary>Emittente / mittente <span class="checkout-section-status" data-required-status></span></summary>
+            <fieldset class="form-section">
+              <legend class="visually-hidden">Emittente / mittente</legend>
+          <label for="sender-name">Ragione sociale <span class="required">*</span></label>
+          <input id="sender-name" name="mittente-ragione-sociale" type="text" maxlength="140" autocomplete="organization" enterkeyhint="next" required>
+          <div class="form-row form-row-short">
+            <div>
+              <label for="sender-vat">Partita IVA <span class="required">*</span></label>
+              <input id="sender-vat" name="mittente-partita-iva" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" maxlength="25" required>
+            </div>
+            <div>
+              <label for="sender-tax-code">Codice fiscale</label>
+              <input id="sender-tax-code" name="mittente-codice-fiscale" type="text" autocomplete="off" enterkeyhint="next" maxlength="20">
+            </div>
+          </div>
+          <label for="sender-address">Indirizzo sede legale <span class="required">*</span></label>
+          <input id="sender-address" name="mittente-via" type="text" autocomplete="street-address" enterkeyhint="next" maxlength="180" required>
+          <div class="form-row form-row-short">
+            <div>
+              <label for="sender-postal-code">CAP <span class="required">*</span></label>
+              <input id="sender-postal-code" name="mittente-cap" type="text" inputmode="numeric" autocomplete="postal-code" enterkeyhint="next" maxlength="20" required>
+            </div>
+            <div>
+              <label for="sender-city">Comune <span class="required">*</span></label>
+              <input id="sender-city" name="mittente-comune" type="text" autocomplete="address-level2" enterkeyhint="next" maxlength="100" required>
+            </div>
+          </div>
+          <div class="form-row form-row-short">
+            <div>
+              <label for="sender-province">Provincia <span class="required">*</span></label>
+              <input id="sender-province" name="mittente-provincia" type="text" autocomplete="address-level1" enterkeyhint="next" maxlength="80" required>
+            </div>
+            <div>
+              <label for="sender-country">Nazione <span class="required">*</span></label>
+              <input id="sender-country" name="mittente-nazione" type="text" autocomplete="country" enterkeyhint="next" maxlength="2" value="IT" required>
+            </div>
+          </div>
+          <div class="form-row form-row-short">
+            <div>
+              <label for="sender-phone">Telefono</label>
+              <input id="sender-phone" name="mittente-telefono" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next" maxlength="40">
+            </div>
+            <div>
+              <label for="sender-email">Email</label>
+              <input id="sender-email" name="mittente-email" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" maxlength="180">
+            </div>
+          </div>
+          <label class="checkbox-field" for="sender-different-departure">
+            <input id="sender-different-departure" name="mittente-partenza-diversa" type="checkbox">
+            <span>La merce parte da un indirizzo diverso dalla sede legale</span>
+          </label>
+          <fieldset id="sender-departure-fields" class="form-subsection" disabled hidden>
+            <legend>Indirizzo di partenza merce</legend>
+            <label for="departure-address">Via e numero civico <span class="required">*</span></label>
+            <input id="departure-address" name="partenza-via" type="text" autocomplete="street-address" enterkeyhint="next" maxlength="180" required>
+            <div class="form-row form-row-short">
+              <div>
+                <label for="departure-postal-code">CAP <span class="required">*</span></label>
+                <input id="departure-postal-code" name="partenza-cap" type="text" inputmode="numeric" autocomplete="postal-code" enterkeyhint="next" maxlength="20" required>
+              </div>
+              <div>
+                <label for="departure-city">Comune <span class="required">*</span></label>
+                <input id="departure-city" name="partenza-comune" type="text" autocomplete="address-level2" enterkeyhint="next" maxlength="100" required>
+              </div>
+            </div>
+            <label for="departure-province">Provincia <span class="required">*</span></label>
+            <input id="departure-province" name="partenza-provincia" type="text" autocomplete="address-level1" enterkeyhint="next" maxlength="80" required>
+          </fieldset>
+            </fieldset>
+          </details>
+
+          <details class="checkout-accordion">
+            <summary>Destinatario <span class="checkout-section-status" data-required-status></span></summary>
+            <fieldset class="form-section">
+              <legend class="visually-hidden">Destinatario</legend>
+          <label for="customer-name">Nome o ragione sociale <span class="required">*</span></label>
+          <input id="customer-name" name="nome" type="text" maxlength="140" autocomplete="name" enterkeyhint="next" required>
+          <div class="form-row form-row-short">
+            <div>
+              <label for="customer-tax-code">Partita IVA o codice fiscale <span class="required">*</span></label>
+              <input id="customer-tax-code" name="destinatario-partita-iva-cf" type="text" inputmode="text" autocomplete="off" enterkeyhint="next" maxlength="25" required>
+            </div>
+            <div>
+              <label for="customer-phone">Telefono <span class="required">*</span></label>
+              <input id="customer-phone" name="telefono" type="tel" maxlength="40" autocomplete="tel" inputmode="tel" enterkeyhint="next" required>
+            </div>
+          </div>
+          <label for="customer-email">Email</label>
+          <input id="customer-email" name="email" type="email" maxlength="180" autocomplete="email" inputmode="email" enterkeyhint="next">
+          <h3>Sede legale</h3>
+          <label for="customer-address">Via e numero civico <span class="required">*</span></label>
+          <input id="customer-address" name="indirizzo" type="text" maxlength="180" autocomplete="street-address" enterkeyhint="next" required>
+          <div class="form-row form-row-short">
+            <div>
+              <label for="customer-postal-code">CAP <span class="required">*</span></label>
+              <input id="customer-postal-code" name="cap" type="text" inputmode="numeric" maxlength="20" autocomplete="postal-code" enterkeyhint="next" required>
+            </div>
+            <div>
+              <label for="customer-city">Comune <span class="required">*</span></label>
+              <input id="customer-city" name="citta" type="text" maxlength="100" autocomplete="address-level2" enterkeyhint="next" required>
+            </div>
+          </div>
+          <div class="form-row form-row-short">
+            <div>
+              <label for="customer-province">Provincia <span class="required">*</span></label>
+              <input id="customer-province" name="provincia" type="text" maxlength="80" autocomplete="address-level1" enterkeyhint="next" required>
+            </div>
+            <div>
+              <label for="customer-country">Nazione <span class="required">*</span></label>
+              <input id="customer-country" name="destinatario-nazione" type="text" maxlength="2" value="IT" autocomplete="country" enterkeyhint="next" required>
+            </div>
+          </div>
+          <label class="checkbox-field" for="customer-different-delivery">
+            <input id="customer-different-delivery" name="destinatario-consegna-diversa" type="checkbox">
+            <span>La consegna avviene a un indirizzo diverso dalla sede legale</span>
+          </label>
+          <fieldset id="customer-delivery-fields" class="form-subsection" disabled hidden>
+            <legend>Luogo di destinazione</legend>
+            <label for="delivery-address">Via e numero civico <span class="required">*</span></label>
+            <input id="delivery-address" name="consegna-via" type="text" autocomplete="street-address" enterkeyhint="next" maxlength="180" required>
+            <div class="form-row form-row-short">
+              <div>
+                <label for="delivery-postal-code">CAP <span class="required">*</span></label>
+                <input id="delivery-postal-code" name="consegna-cap" type="text" inputmode="numeric" autocomplete="postal-code" enterkeyhint="next" maxlength="20" required>
+              </div>
+              <div>
+                <label for="delivery-city">Comune <span class="required">*</span></label>
+                <input id="delivery-city" name="consegna-comune" type="text" autocomplete="address-level2" enterkeyhint="next" maxlength="100" required>
+              </div>
+            </div>
+            <div class="form-row form-row-short">
+              <div>
+                <label for="delivery-province">Provincia <span class="required">*</span></label>
+                <input id="delivery-province" name="consegna-provincia" type="text" autocomplete="address-level1" enterkeyhint="next" maxlength="80" required>
+              </div>
+              <div>
+                <label for="delivery-country">Nazione <span class="required">*</span></label>
+                <input id="delivery-country" name="consegna-nazione" type="text" maxlength="2" value="IT" autocomplete="country" enterkeyhint="next" required>
+              </div>
+            </div>
+          </fieldset>
+          <label for="customer-notes">Note per la consegna</label>
+          <textarea id="customer-notes" name="note" rows="3" maxlength="1000"></textarea>
+            </fieldset>
+          </details>
+
+          <details class="checkout-accordion">
+            <summary>Righe merce <span class="checkout-section-status" data-required-status></span></summary>
+        <section class="form-section" aria-labelledby="ddt-goods-title">
+          <h3 id="ddt-goods-title">Righe merce</h3>
+          <p class="muted">Controlla quantità, descrizione e importo. L’importo si aggiorna in base alla quantità; codice e tracciabilità sono nei dettagli facoltativi.</p>
+          <div class="ddt-goods-table">
+            <div class="ddt-goods-heading" aria-hidden="true">
+              <span>Quantità</span>
+              <span>Descrizione dei beni (natura e qualità)</span>
+              <span>Importo (€)</span>
+            </div>
+            <div id="ddt-goods-lines" class="ddt-goods-lines"></div>
+          </div>
+        </section>
+          </details>
+
+          <details class="checkout-accordion">
+            <summary>Dati trasporto e logistica <span class="checkout-section-status" data-required-status></span></summary>
+            <fieldset class="form-section">
+              <legend class="visually-hidden">Dati trasporto e logistica</legend>
+          <div class="form-row form-row-stack-mobile">
+            <div>
+              <label for="transport-start">Inizio trasporto <span class="required">*</span></label>
+              <input id="transport-start" name="trasporto-inizio" type="datetime-local" required>
+            </div>
+            <div>
+              <label for="carrier-type">Vettore <span class="required">*</span></label>
+              <select id="carrier-type" name="vettore-tipo" required>
+                <option value="Mittente">Mittente</option>
+                <option value="Destinatario">Destinatario</option>
+                <option value="Vettore Terzo">Vettore terzo</option>
+              </select>
+            </div>
+          </div>
+          <fieldset id="third-party-carrier-fields" class="form-subsection" disabled hidden>
+            <legend>Dati vettore terzo</legend>
+            <label for="carrier-name">Ragione sociale <span class="required">*</span></label>
+            <input id="carrier-name" name="vettore-ragione-sociale" type="text" maxlength="140" required>
+            <div class="form-row form-row-stack-mobile">
+              <div>
+                <label for="carrier-vat">Partita IVA <span class="required">*</span></label>
+                <input id="carrier-vat" name="vettore-partita-iva" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next" maxlength="25" required>
+              </div>
+              <div>
+                <label for="carrier-address">Indirizzo <span class="required">*</span></label>
+                <input id="carrier-address" name="vettore-indirizzo" type="text" autocomplete="street-address" enterkeyhint="next" maxlength="180" required>
+              </div>
+            </div>
+          </fieldset>
+          <div class="form-row form-row-short">
+            <div>
+              <label for="transport-port">Porto</label>
+              <select id="transport-port" name="trasporto-porto">
+                <option value="">Non specificato</option>
+                <option value="Franco">Franco</option>
+                <option value="Assegnato">Assegnato</option>
+              </select>
+            </div>
+            <div>
+              <label for="package-count">Numero colli <span class="required">*</span></label>
+              <input id="package-count" name="trasporto-colli" type="number" min="1" step="1" value="1" required>
+            </div>
+          </div>
+          <div class="form-row form-row-short">
+            <div>
+              <label for="goods-appearance">Aspetto esteriore beni <span class="required">*</span></label>
+              <select id="goods-appearance" name="trasporto-aspetto" required>
+                <option value="Scatole">Scatole</option>
+                <option value="Pallet">Pallet</option>
+                <option value="Sfuso">Sfuso</option>
+                <option value="A vista">A vista</option>
+                <option value="Busta">Busta</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <div>
+                <label for="gross-weight">Peso lordo (kg)</label>
+                <input id="gross-weight" name="trasporto-peso-lordo" type="number" min="0" step="0.01">
+              </div>
+              <div>
+                <label for="net-weight">Peso netto (kg)</label>
+                <input id="net-weight" name="trasporto-peso-netto" type="number" min="0" step="0.01">
+              </div>
+            </div>
+          </div>
+            </fieldset>
+          </details>
+
+        <p class="muted">Il DDT include sempre tre riquadri firma: mittente, vettore e destinatario.</p>
+        </div>
+        <div class="dialog-actions">
+          <button class="button button-secondary" type="button" data-close-checkout>Annulla</button>
+          <button id="confirm-order-button" class="button button-primary" type="submit">Conferma ordine e genera DDT</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="order-edit-dialog" class="dialog order-edit-dialog">
+      <form id="order-edit-form" class="dialog-card">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">GESTIONE ORDINE</p>
+            <h2 id="order-edit-title">Modifica ordine</h2>
+          </div>
+          <button class="icon-button" type="button" data-close-order-edit aria-label="Chiudi">×</button>
+        </div>
+        <p id="order-edit-message" class="message" role="alert" aria-live="assertive"></p>
+        <p id="order-edit-ddt-note" class="muted" hidden>Questo ordine ha già un DDT numerato: la modifica aggiorna l'ordine ma lascia invariato il documento emesso.</p>
+        <input id="order-edit-id" name="id" type="hidden">
+        <h3>Dati del destinatario</h3>
+        <label for="edit-customer-name">Nome o ragione sociale *</label>
+        <input id="edit-customer-name" name="nome" type="text" maxlength="140" required>
+        <label for="edit-customer-phone">Telefono *</label>
+        <input id="edit-customer-phone" name="telefono" type="tel" maxlength="40" required>
+        <label for="edit-customer-email">Email</label>
+        <input id="edit-customer-email" name="email" type="email" maxlength="180">
+        <label for="edit-customer-address">Indirizzo e numero civico *</label>
+        <input id="edit-customer-address" name="indirizzo" type="text" maxlength="180" required>
+        <div class="form-row">
+          <div>
+            <label for="edit-customer-postal-code">CAP *</label>
+            <input id="edit-customer-postal-code" name="cap" type="text" maxlength="20" required>
+          </div>
+          <div>
+            <label for="edit-customer-city">Città *</label>
+            <input id="edit-customer-city" name="citta" type="text" maxlength="100" required>
+          </div>
+        </div>
+        <label for="edit-customer-province">Provincia</label>
+        <input id="edit-customer-province" name="provincia" type="text" maxlength="80">
+        <label for="edit-customer-notes">Note per la consegna</label>
+        <textarea id="edit-customer-notes" name="note" rows="3" maxlength="1000"></textarea>
+        <h3>Prodotti dell'ordine</h3>
+        <section id="order-edit-items" class="order-edit-items" aria-label="Prodotti da modificare"></section>
+        <div class="order-add-product">
+          <label for="order-add-product-select">Aggiungi un prodotto</label>
+          <select id="order-add-product-select">
+            <option value="">Seleziona dal catalogo</option>
+          </select>
+          <button id="order-add-product-button" class="button button-secondary" type="button">Aggiungi prodotto</button>
+        </div>
+        <p id="order-edit-total" class="order-edit-total"></p>
+        <div class="dialog-actions">
+          <button class="button button-secondary" type="button" data-close-order-edit>Chiudi</button>
+          <button id="save-order-button" class="button button-primary" type="submit">Salva modifiche</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
